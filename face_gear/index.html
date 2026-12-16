@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face gear shaping · SpyGO</title>
+<link rel="stylesheet" href="../spiral_bevel_grinding/style.css">
+<style>
+#scene{height:clamp(360px,37vw,665px)}.knob{grid-template-columns:94px 1fr 54px}
+#joints .joint{cursor:default}#joints .joint:hover{color:inherit;border-color:transparent}
+#joints .joint:nth-child(2) b,#joints .joint:nth-child(3) b{background:#463529;color:#ffbd66}
+.block p{font-size:13px}.block label{margin:12px 0}.map .row p{margin:0}
+#scene #stage{font-size:11px}.tabs button{white-space:nowrap}#chart{height:145px}
+@media(max-width:680px){#scene{height:325px}.toolbar:after{display:none}.brand a{font-size:14px}}
+</style></head>
+<body><header><div class="brand"><a href="../index.html" aria-label="All gear animations"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 2 28 9.5V23L15 30 2 23V9.5ZM2 9.5 15 17l13-7.5M15 17v13M8.5 6 22 13.5v6.2L15 24l-7-4.3v-6.2L21.5 6"/></svg>SpyGO</a><h1>Face gear shaping</h1></div>
+<div class="tabs" id="side"><button class="on" data-v="1">Flank A</button><button data-v="-1">Flank B</button></div></header>
+<main><section><div class="card">
+<div class="toolbar"><div class="tabs" id="views"><button class="on" data-v="machine">Machine</button><button data-v="mesh">Mesh</button><button data-v="edge">Cutting edge</button></div>
+<button id="reset" title="Reset camera" aria-label="Reset camera">↺</button></div>
+<div id="scene"><canvas id="view"></canvas><div id="stage"></div><div id="hint">Drag to orbit · Scroll to zoom</div><p hidden id="error">WebGL unavailable. Follow the plot below.</p></div>
+<div id="player"><button id="play" aria-label="Pause">Ⅱ</button><button id="start" aria-label="Restart cycle">↶</button><input id="time" type="range" min="0" max="2000" value="900" aria-label="Roll position"><output id="roll"></output><select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</div>
+<div class="card map"><div class="row"><h2>Generating contact</h2><p id="count"></p></div>
+<div class="options"><label><input id="family" type="checkbox" checked> Roll family</label><span style="color:#76ffe3">━ Conjugate line</span><span style="color:#ffbf59">● Cutting edge</span></div>
+<canvas id="chart" aria-label="Contact across the face-gear flank, inner to outer edge"></canvas>
+<p>Each thin curve traces one roll angle. The shaper cuts on the inward stroke. Its leading edge crosses the generating line at the amber point.</p></div>
+</section>
+<aside class="card"><div class="block"><h2>Intersecting axes · 90°</h2>
+<p>A 24-tooth spur shaper generates an 84-tooth face gear. The tool axis lies along a radius of the work. The two rotations stay in the ratio 24/84 as the ram reciprocates.</p></div>
+<div class="block"><h2>Shaping cycle</h2>
+<label class="knob">Strokes / pitch <input id="rate" type="range" min="3" max="12" value="6"><output id="rateval">6</output></label>
+<label><input id="ghost" type="checkbox"> Transparent shaper</label>
+<label><input id="motion" type="checkbox" checked> Reciprocate the ram</label>
+<label><input id="show" type="checkbox" checked> Show generating lines through the tool</label>
+<p id="stroke"></p></div>
+<div class="block"><h2>Machine joints</h2><div id="joints"></div>
+<p>X carries the cutter along its axis. A rotates the shaper and C rotates the face gear. The tool lifts on the return stroke.</p></div>
+<div class="block"><h2>Generating geometry</h2>
+<p>Module 2 mm · Pressure angle 20°<br>Shaper pitch radius 24 mm<br>Face gear pitch radius 84 mm<br>Working span along the ram 82–90 mm</p>
+<p>The chart follows the two conjugate surfaces even on the return stroke, when the cutter is clear. Turning off reciprocation isolates the ideal rolling motion.</p></div></aside></main>
+<footer><div><h2>What is generated?</h2><p>The tooth flank is the envelope of the rotating involute cutter. At each station the relative velocity has zero component along the shared surface normal. Multiple teeth can satisfy that condition at once.</p></div>
+<div><h2>Scope and reference</h2><p>Analytical working flanks with simplified top lands, roots, supports and return lift. The machine is illustrative. The animation shows finished teeth and omits chip formation and undercut checks. See Litvin et al., <a href="https://ntrs.nasa.gov/citations/20000027536">Handbook on Face Gear Drives with a Spur Involute Pinion</a> and the <a href="../spiral_bevel_grinding/THREE-LICENSE.txt">Three.js license</a>.</p></div></footer>
+<script src="../spiral_bevel_grinding/three.min.js"></script><script src="../spiral_bevel_grinding/scene.js"></script><script src="shaping.js"></script></body></html>

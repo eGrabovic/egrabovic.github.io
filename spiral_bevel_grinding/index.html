@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spiral bevel grinding · SpyGO</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><a href="../index.html" aria-label="All gear animations"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 2 28 9.5V23L15 30 2 23V9.5ZM2 9.5 15 17l13-7.5M15 17v13M8.5 6 22 13.5v6.2L15 24l-7-4.3v-6.2L21.5 6"/></svg>SpyGO</a><h1>Spiral bevel grinding</h1></div>
+<div class="tabs" id="part"><button data-v="pinion" class="on">Pinion · 24T</button><button data-v="gear">Gear · 27T</button></div></header>
+<main>
+<section>
+<div class="card">
+<div class="toolbar"><div class="tabs" id="modes"><button class="on" data-v="machine">Machine</button><button data-v="wheel">Wheel</button><button data-v="flank">Flank</button></div>
+<label><input id="labels" type="checkbox" checked> Joints</label>
+<label><input id="ghost" type="checkbox"> Transparent wheel</label>
+<button id="reset" title="Reset camera" aria-label="Reset camera">↺</button></div>
+<div id="scene"><canvas id="view"></canvas><div id="overlay"></div>
+<div id="stage"></div><div id="hint">Drag to orbit · Scroll to zoom</div>
+<p hidden id="error">WebGL is unavailable. The contact plot and joint readouts below still work.</p></div>
+<div id="player"><button id="play" aria-label="Pause">Ⅱ</button><button id="start" aria-label="Restart cycle">↶</button><input id="time" type="range" min="0" max="1000" value="363" aria-label="Cycle position"><output id="roll"></output><select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</div>
+<div class="card map"><div class="row"><h2>Generating contact lines</h2><div class="tabs" id="measure"><button data-v="removal" class="on">Removal</button><button data-v="target">Target</button><button data-v="error">Error</button></div></div>
+<div class="options"><label><input id="family" type="checkbox" checked> Line family</label><label><input id="nominal" type="checkbox" checked> <i></i>Nominal</label><label>Roll shift <select id="gain"><option value="1">1×</option><option value="5">5×</option><option value="10">10×</option></select></label><span id="rms"></span></div>
+<canvas id="chart" aria-label="Profile versus face position, with the current contact line in white"></canvas>
+<div class="scale"><span id="low"></span><div></div><span id="high"></span><span id="metric"></span></div>
+</div>
+</section>
+<aside class="card">
+<div class="block">
+<div class="row"><h2>Working flank</h2><div class="tabs" id="side"><button class="on" data-v="drive">Drive</button><button data-v="coast">Coast</button></div></div>
+<p id="info"></p>
+</div>
+<div class="block"><div class="row"><h2>Microgeometry</h2><div><button id="zero">Zero</button> <button id="example">Example</button></div></div>
+<div id="knobs"></div>
+<p id="fit"></p></div>
+<div class="block"><div class="row"><h2>Machine joints</h2><small>Live position</small></div>
+<div id="joints"></div><p id="jointHint">Select an axis to highlight its moving assembly.</p></div>
+</aside>
+</main>
+<footer><div><h2>Follow the motion</h2><p>The X slide carries the B swivel and A work spindle. The Y carriage carries the Z ram and C wheel spindle. During generation, the controls coordinate the two chains to reproduce a virtual cradle roll. The wheel retracts, the work indexes one tooth and the ram returns. Spin and cycle times are illustrative.</p></div>
+<div><h2>Read the flank</h2><p>White marks the working contact line. Amber marks its unmodified position. Thin lines sample equal roll increments. The chart can magnify the roll difference. Flank view exaggerates surface depth and keeps line positions at true roll. Error is predicted removal minus target.</p></div></footer>
+<details><summary>Model, machine settings and limits</summary>
+<p>SpyGO’s 24/27 spiral bevel example has 90° intersecting shafts, a 45° mean pinion spiral, a 15 mm gear face and a 60 mm outer gear pitch diameter. The working edge of the face-milling generator is treated as the dressed section of an axisymmetric cup wheel. Each flank is studied as a separate pass. The work mesh and wheel show nominal geometry.</p>
+<p>The six-axis layout is a schematic with an open frame for visibility. The slides and spindles reproduce the relative generating pose up to free spin of the cup. Dimensions of supporting hardware, the indexing sequence and clearances are illustrative. This is a geometric study, unsuitable for programming a machine or checking collisions.</p>
+<p>Profile runs from the fillet transition to the tip. Face runs from toe to heel. Each relief occupies the outer quarter of that span. Signed twist is the product of normalized face and profile coordinates. A regularized least-squares fit combines fourth-degree wheel dressing, sixth-degree Z feed and cubic B swivel corrections. The working grid shows the first-order response of the tangency and normal-ray equations. Negative removal requires stock. Larger corrections and edge contacts need a nonlinear check.</p>
+<p>See <a href="https://www.sciencedirect.com/science/article/abs/pii/S0094114X17309953" id="paper">multi-axis spiral bevel machine kinematics</a> and the <a href="THREE-LICENSE.txt">Three.js license</a>.</p></details>
+<script src="three.min.js"></script><script src="scene.js"></script><script src="geometry.js"></script><script src="grinding.js"></script>
+</body></html>
