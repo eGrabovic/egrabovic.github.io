@@ -174,8 +174,30 @@ function updateFeed(){
  feed=Number($('feed').value);travel=28;turns=travel/(feed*k);
  $('feedval').textContent=feed+' mm';dirty=true;
 }
+// Angular velocities are +B about (sin A,0,cos A) and -kB about +Z.
+// Use the axial lever from the cutter centre, not the world z coordinate.
+function slidingSpeed(p,slideZ,n){
+ const vx=cs*(D-p.y)-k*p.y,vy=(cs+k)*p.x-sn*(p.z-slideZ);
+ const vz=sn*(p.y-D)-k*feed/tau;
+ return tau*n*Math.hypot(vx,vy,vz)/1000;
+}
+function rates(now,f){
+ const n=Number($('rpm').value);
+ const speed=x=>x.toFixed(2)+' m/min';
+ $('rpmval').textContent=n;
+ $('workrpm').textContent='−'+(k*n).toFixed(1)+' rpm';
+ $('rimSpeed').textContent=speed(tau*r*n/1000);
+ $('workSpeed').textContent=speed(tau*R*k*n/1000);
+ $('feedSpeed').textContent=(n*k*feed).toFixed(1)+' mm/min';
+ $('pitchSpeed').textContent=speed(slidingSpeed({x:0,y:R,z:f},f,n));
+ const values=now.slice().sort((a,b)=>a.u-b.u).map(p=>slidingSpeed(p,f,n).toFixed(2));
+ $('sliding').textContent=values.length?values.join(' · ')+' m/min':'No contact';
+ $('rateNote').textContent='Pitch sliding before feed is '+speed(tau*r*sn*n/1000)+
+  '. Contacts run from root to tip. At 1×, playback is slowed 40 times.';
+}
 function configure(type){
  hob=type==='hob';time=.48;
+ $('rates').hidden=hob;
  for(const b of $('process').children)b.classList.toggle('on',b.dataset.v===type);
  $('method').textContent=hob?'Gashed hob':'Crossed-axis skiving';
  $('intro').textContent=hob?'Each flute exposes a row of cutting edges on a helical thread. The hob turns in step with the work while the slide traverses the face.':'The pinion cutter rolls against the work at a shaft angle. The resulting sliding motion drives its leading edge across the tooth surface.';
@@ -202,6 +224,7 @@ choose('process',v=>{location.hash=v;configure(v)});
 window.onhashchange=()=>{if((location.hash!=='#skive')!==hob)configure(location.hash==='#skive'?'skive':'hob')};
 for(const id of ['tool','angle'])$(id).oninput=setup;
 $('feed').oninput=updateFeed;
+$('rpm').oninput=()=>dirty=true;
 for(const [i,name] of ['Axial slide','Tool rotation','Work rotation','Shaft angle','Centre distance'].entries()){
  const a=document.createElement('div');a.className='joint';
  a.innerHTML='<b>'+('ZBCAX'[i])+'</b><span>'+name+'</span><output id="j'+i+'"></output>';
@@ -251,6 +274,7 @@ function render(){
    }
   }
  }
+ if(!hob)rates(now,f);
  plot(guide,history,now);
  if(!renderer)return;
  clear(overlay);
@@ -316,7 +340,7 @@ new ResizeObserver(()=>dirty=true).observe($('scene'));
 let last=performance.now();
 function frame(now){
  const dt=clamp((now-last)/1000,0,.12)*Number($('speed').value);last=now;
- if(playing)time=(time+dt/(hob?max(18,turns*.27):max(14,turns*1.6)))%1;
+ if(playing)time=(time+dt/(hob?max(18,turns*.27):turns*60*40/Number($('rpm').value)))%1;
  if(playing||dirty){render();dirty=false}
  requestAnimationFrame(frame);
 }

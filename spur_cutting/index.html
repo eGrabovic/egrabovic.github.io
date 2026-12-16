@@ -8,6 +8,10 @@
 #joints .joint{cursor:default}#joints .joint:hover{color:inherit;border-color:transparent}
 #joints .joint:nth-child(2) b,#joints .joint:nth-child(3) b{background:#463529;color:#ffbd66}
 .knob{grid-template-columns:94px minmax(0,1fr) 68px}#stage{font-size:11px}
+#rates dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0;font-size:12px}
+#rates dd{margin:0;text-align:right;font:12px ui-monospace,monospace;color:#8ceedd}
+#rates #sliding{color:#ffbf59;font-weight:700}
+#rates p{margin-bottom:0}
 @media(max-width:680px){#scene{height:320px}.toolbar:after{display:none}.brand a{font-size:13px}}
 </style></head>
 <body><header><div class="brand"><a href="../index.html" aria-label="All gear animations"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 2 28 9.5V23L15 30 2 23V9.5ZM2 9.5 15 17l13-7.5M15 17v13M8.5 6 22 13.5v6.2L15 24l-7-4.3v-6.2L21.5 6"/></svg>SpyGO</a><h1>Spur gear cutting</h1></div>
@@ -31,6 +35,15 @@
 <label class="knob">Feed / work rev<input id="feed" type="range" min="1" max="12" value="4" step="1"><output id="feedval"></output></label>
 <label><input id="show" type="checkbox" checked> Show contact through the tool</label>
 <p id="ratio"></p></div>
+<div class="block" id="rates" hidden><h2>Skiving speeds</h2>
+<label class="knob">Cutter rpm<input id="rpm" type="range" min="100" max="5000" value="1500" step="50"><output id="rpmval"></output></label>
+<dl><dt>Work spindle</dt><dd id="workrpm"></dd>
+<dt>Cutter rim at pitch</dt><dd id="rimSpeed"></dd>
+<dt>Work at pitch</dt><dd id="workSpeed"></dd>
+<dt>Axial feed</dt><dd id="feedSpeed"></dd>
+<dt>Pitch sliding + feed</dt><dd id="pitchSpeed"></dd>
+<dt>Sliding at amber contacts</dt><dd id="sliding"></dd></dl>
+<p id="rateNote"></p></div>
 <div class="block"><h2>Machine joints</h2><div id="joints"></div>
 <p id="slide"></p></div>
 <div class="block"><h2>Workpiece</h2><p>36 teeth · 20 mm face · 2 mm module<br>20° pressure angle · 72 mm pitch diameter</p><p id="edgeInfo"></p></div>
@@ -38,6 +51,7 @@
 <footer><div><h2>Spindle synchronization</h2><p>Both examples use an external spur gear. Each complete tool revolution advances the work by one pitch per hob start or one pitch per skiving tooth, in the opposite direction. Feed and spindle speeds are selected for visibility.</p></div>
 <div><h2>What the display predicts</h2><p>Finished involute flanks and ideal generating edges, with simplified tip lands, relief, fixturing and tool bodies. The axial plot combines all work teeth on one flank. It does not predict chips, scallop depth, interference or cutting forces.</p></div></footer>
 <details><summary>Contact calculation and sources</summary>
+<p>Skiving speed is the magnitude of the cutter velocity relative to the work at each ideal generating contact, including axial feed. The contact normal is perpendicular to this velocity. For a cutter speed n in rpm, work speed is −kn with k = cutter teeth / work teeth. The slide moves at −knf mm/min for feed f per work revolution. At pitch, tangential speeds cancel, leaving (2πrn sin A + knf)/1000 m/min in the feed direction. Here r is cutter pitch radius in mm and A is shaft angle. These are kinematic predictions. Playback speed changes only the display.</p>
 <p>The cutter edge is obtained from the work involute. Its surface normal must be perpendicular to the relative velocity. For a hob the conjugate helix is intersected with equally spaced radial gash planes. Amber samples mark when a cutting edge reaches the ideal tangency point. Between gashes the worm reference is continuous. For skiving the tangency equation is solved in the transverse cutting plane of the tool. A zero rake angle is assumed. The cutter behind the edge is shown with simplified clearance.</p>
 <p>See <a href="https://ik.imagekit.io/agmamedia/gt/issues/0313x/how_gear_hobbing_works.pdf">How Gear Hobbing Works</a>, <a href="https://www.sciencedirect.com/science/article/pii/S0094114X22002117">Power skiving manufacturing process: A review</a>, and the <a href="../spiral_bevel_grinding/THREE-LICENSE.txt">Three.js license</a>.</p></details>
-<script src="../spiral_bevel_grinding/three.min.js"></script><script src="../spiral_bevel_grinding/scene.js"></script><script src="cutting.js"></script></body></html>
+<script src="../spiral_bevel_grinding/three.min.js"></script><script src="../spiral_bevel_grinding/scene.js"></script><script src="cutting.js?v=rates1"></script></body></html>
