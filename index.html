@@ -23,7 +23,7 @@ button:hover,a:hover{border-color:var(--teal)}
 button[aria-pressed=true]{background:var(--teal);color:#071e24;border-color:transparent}
 main{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}
 a{display:flex;flex-direction:column;grid-column:span 2;background:#111c29;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .2s}
-a.large,main.filtered a{grid-column:span 3}
+main.filtered a{grid-column:span 3}
 a[hidden]{display:none}
 img{display:block;width:100%;aspect-ratio:1.86;object-fit:cover;background:#132132}
 .caption{padding:18px 20px 21px;border-top:1px solid var(--line);flex:1}
@@ -45,12 +45,17 @@ footer{padding:22px 0 36px;margin-top:35px;border-top:1px solid var(--line);colo
 <button aria-pressed="true">All</button><button>Grinding</button><button>Shaping</button><button>Hobbing</button><button>Skiving</button>
 </nav>
 <main>
-<a class="large" data-process="Grinding" href="spiral_bevel_grinding/index.html">
+<a data-process="Grinding" href="spiral_bevel_grinding/index.html">
 <img src="bevel.jpg" alt="Mechanical cradle and grinding cup facing a spiral bevel pinion">
 <div class="caption"><div class="meta">Grinding <span>24 / 27 teeth</span></div>
 <div class="title"><h2>Spiral bevel grinding</h2><span class="arrow">↗</span></div>
 <p>Switch between the nine cradle settings and the equivalent five-axis motion. See how each adjustment changes the flank.</p></div></a>
-<a class="large" data-process="Grinding" href="cylindrical_grinding/index.html">
+<a data-process="Hobbing" href="face_hobbing/index.html">
+<img src="face_hobbing.jpg" alt="A face-hobbing cutter approaching a spiral bevel gear">
+<div class="caption"><div class="meta">Hobbing <span>Spiral bevel</span></div>
+<div class="title"><h2>Spiral bevel face hobbing</h2><span class="arrow">↗</span></div>
+<p>Watch successive blade groups enter adjacent tooth spaces. Compare the generated flank with face milling.</p></div></a>
+<a data-process="Grinding" href="cylindrical_grinding/index.html">
 <img src="cylindrical.jpg" alt="A threaded grinding worm engaging a helical gear">
 <div class="caption"><div class="meta">Grinding <span>Spur / helical</span></div>
 <div class="title"><h2>Cylindrical grinding</h2><span class="arrow">↗</span></div>
