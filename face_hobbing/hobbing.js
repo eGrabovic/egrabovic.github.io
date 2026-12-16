@@ -107,6 +107,9 @@ function buildMachine(){
  const O=part.cradle.origin,Rd=part.radial+part.radius+12;
  drum.matrix.copy(toolPose());
  cyl(drum,steel,O[0],O[1],-14,Rd,6,'z');cyl(drum,mint,O[0],O[1],-11,Rd+.5,.8,'z');
+ cyl(drum,blue,O[0],O[1],-10.5,Rd-1,.5,'z');
+ cyl(drum,iron,O[0],O[1],-10,Rd-8,1,'z');
+ cyl(drum,steel,0,0,-9,part.radius+3,3,'z');
  cyl(drum,iron,0,0,-12.5,part.radius+5,3,'z');
  for(let j=0;j<24;j++)cyl(drum,black,O[0]+(Rd-4)*cos(j*tau/24),O[1]+(Rd-4)*sin(j*tau/24),-10.8,1,.6,'z');
  batch(drum);assemblies=[drum,cutter,gear];
@@ -123,8 +126,18 @@ function buildMachine(){
  const spindle=cyl(work,shell,0,0,0,17,40,'y');spindle.quaternion.setFromUnitVectors(V(0,1,0),ga);
  spindle.position.copy(W).addScaledVector(ga,20);
  const col=box(work,shell,W.x+ga.x*22,(floor+W.y)/2,W.z+ga.z*22,30,W.y-floor,34);
- box(hardware,iron,0,floor-4,0,420,8,320);box(hardware,steel,0,floor+.5,0,410,1,310);
- for(const x of [-150,150])for(const z of [-110,110])cyl(hardware,black,x,floor-11,z,9,6);
+ const post=col.position;
+ box(work,blue,post.x,floor+8,post.z,43,12,44);
+ box(work,iron,post.x,floor+3,post.z,54,5,50);
+ for(const dz of [-16,16])box(work,steel,post.x,floor+2,post.z+dz,102,4,9);
+ for(const s of [0,4,9,36]){
+  const ring=cyl(work,s===4?mint:iron,0,0,0,18,3);
+  ring.quaternion.copy(spindle.quaternion);
+  ring.position.copy(W).addScaledVector(ga,s);
+ }
+ box(hardware,iron,0,floor-8,0,254,16,232);box(hardware,steel,0,floor+.5,0,252,2,230);
+ box(hardware,mint,0,floor-6,116,249,1.2,1);
+ for(const x of [-104,104])for(const z of [-96,96])cyl(hardware,black,x,floor-20,z,9,8);
  batch(hardware);
 }
 
@@ -333,7 +346,7 @@ function dot(parent,p,color,size){
  pts.renderOrder=12;parent.add(pts);
 }
 function setView(m=mode){
- mode=m;angle=m==='machine'?.55:m==='cutter'?.12:0;elevation=m==='machine'?.42:m==='cutter'?.25:.49;zoom=1;
+ mode=m;angle=m==='machine'?.65:m==='cutter'?.62:0;elevation=m==='machine'?.29:m==='cutter'?.19:.49;zoom=1;
  $('labels').disabled=m!=='machine';$('paths').disabled=m==='flank';$('ghost').disabled=m==='flank';dirty=true;
 }
 function draw(){
@@ -341,15 +354,16 @@ function draw(){
  if(!renderer)return;
  width=$('scene').clientWidth;height=$('scene').clientHeight;renderer.setSize(width,height,false);
  display.visible=hardware.visible=mode!=='flank';surface.visible=mode==='flank';
- hardware.visible=mode==='machine';
+ hardware.visible=drum.visible=mode==='machine';
  crown.visible=mode!=='flank'&&$('paths').checked;
  const ghost=$('ghost').checked;
  for(const m of gear.children)if(m.material){m.material.transparent=ghost;m.material.opacity=ghost?.3:1;m.material.depthWrite=!ghost}
  for(const [j,a] of assemblies.entries())a.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.set(j===selected?0x08766f:0)});
  const aspect=width/height;
- const half=(mode==='machine'?max(105,150/aspect):mode==='cutter'?max(30,46/aspect):max(5,9/aspect))/zoom;
+ const half=(mode==='machine'?max(144,184/aspect):mode==='cutter'?max(49,62/aspect):max(5,9/aspect))/zoom;
  camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
- const center=mode==='machine'?V(-20,-8,0):V(0,0,0);
+ const center=mode==='machine'?V(-12,-19,0):mode==='cutter'?
+  cutter.getWorldPosition(V()).multiplyScalar(.5):V(0,0,0);
  camera.position.copy(center).addScaledVector(V(sin(angle)*cos(elevation),sin(elevation),cos(angle)*cos(elevation)),800);
  camera.up.set(0,1,0);camera.lookAt(center);camera.updateMatrixWorld();scene.updateMatrixWorld(true);
  clear(drawGroup);clear(onGear);
