@@ -93,7 +93,7 @@ function buildCutter(){
   }
  }
  // rolling circles: crown (about the cradle axis) and cutter (about the cutter axis)
- const [rc,rt]=[part.crown*part.radial/(part.groups+part.crown),part.groups*part.radial/(part.groups+part.crown)];
+ const [rc,rt]=rollingRadii();
  const circle=(cx,cy,rad,col,parent)=>{
   const pts=Array.from({length:97},(_,i)=>V(cx+rad*cos(i*tau/96),cy+rad*sin(i*tau/96),z0));
   const line=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineDashedMaterial({color:col,dashSize:1,gapSize:.8}));
@@ -177,7 +177,7 @@ function settings(){
  model=part[flank];[rows,cols]=model.shape;cw=cols-model.first;
  const blade=flank==='concave'?'outside':'inside';
  $('info').textContent=flank[0].toUpperCase()+flank.slice(1)+' flank · cut by the '+blade+' blades · phase '+(part.phase[flank]*deg).toFixed(2)+'° in the group';
- const rc=part.crown*part.radial/(part.groups+part.crown);
+ const [rc]=rollingRadii();
  const facts=[['Blade groups Nb',part.groups],['Crown teeth Nc',part.crown.toFixed(3)],['Work teeth Nw',part.teeth],
   ['Radial setting',part.radial.toFixed(3)+' mm'],['  face milling',part.milledRadial.toFixed(3)+' mm'],
   ['Cradle angle shift',(part.cradleShift*deg).toFixed(3)+'°'],['Cutter radius r0',part.radius.toFixed(3)+' mm'],
@@ -296,7 +296,7 @@ function cycle(){
  cutter.matrix.copy(toolPose());
  head.matrix.makeRotationZ(thetaNow);
  // the crown gear turns against the cradle by alpha = kappa theta/Ra (indexing)
- const alpha=-Math.sign(part.cradle.toolDir[2])*part.kappa*thetaNow/part.psi[1];
+ const alpha=crownAngle(thetaNow);
  crown.matrix.copy(toolPose()).multiply(aboutAxis(part.cradle.origin,[0,0,1],-alpha));
  gear.matrix.makeRotationZ(psiNow);
  cutLine=contour(fields.phi,phiNow);engaged=engagement(cutLine,thetaNow);
@@ -304,7 +304,7 @@ function cycle(){
  // stored flanks are closed onto the milled tooth (rotation); the blade at its
  // phase cuts them kappa*phase - rotation (whole pitches) away, pass by pass
  onGear.matrix.makeRotationZ(part.kappa*part.phase[flank]-part.rotation[flank]-part.kappa*engaged.pass*tau/part.groups);
- $('stage').textContent='Generating roll · all '+part.teeth+' slots in one roll';
+ $('stage').textContent=mode==='envelope'?'Crown orbit · '+(alpha*deg%360).toFixed(1)+'°':'Generating roll · all '+part.teeth+' slots in one roll';
  $('time').value=round(time*1000);$('roll').textContent='φ '+(deg*phiNow).toFixed(2)+'°';
  const vals=[phiNow*deg,(thetaNow*deg)%360,(psiNow*deg)%360,roll*deg,index*deg%360];
  vals.forEach((x,i)=>$('j'+i).textContent=x.toFixed(2)+'°');
@@ -347,27 +347,38 @@ function dot(parent,p,color,size){
 }
 function setView(m=mode){
  mode=m;angle=m==='machine'?.65:m==='cutter'?.62:0;elevation=m==='machine'?.29:m==='cutter'?.19:.49;zoom=1;
+ const flower=m==='envelope';
+ if(flower)elevation=0;
+ $('envelope').checked=flower;
+ $('groupOption').style.display=flower?'flex':'none';
+ $('sweepKey').hidden=!flower;
+ for(const id of ['labels','paths','ghost'])$(id).parentNode.style.display=flower?'none':'flex';
+ for(const button of $('modes').children)button.classList.toggle('on',button.dataset.v===m);
  $('labels').disabled=m!=='machine';$('paths').disabled=m==='flank';$('ghost').disabled=m==='flank';dirty=true;
 }
 function draw(){
  cycle();
  if(!renderer)return;
  width=$('scene').clientWidth;height=$('scene').clientHeight;renderer.setSize(width,height,false);
- display.visible=hardware.visible=mode!=='flank';surface.visible=mode==='flank';
+ sweep.visible=mode==='envelope';
+ display.visible=!sweep.visible&&mode!=='flank';surface.visible=mode==='flank';
  hardware.visible=drum.visible=mode==='machine';
  crown.visible=mode!=='flank'&&$('paths').checked;
  const ghost=$('ghost').checked;
  for(const m of gear.children)if(m.material){m.material.transparent=ghost;m.material.opacity=ghost?.3:1;m.material.depthWrite=!ghost}
  for(const [j,a] of assemblies.entries())a.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.set(j===selected?0x08766f:0)});
  const aspect=width/height;
- const half=(mode==='machine'?max(144,184/aspect):mode==='cutter'?max(49,62/aspect):max(5,9/aspect))/zoom;
+ const half=(sweep.visible?(part.radial+part.radius+6)/min(1,aspect):
+  mode==='machine'?max(144,184/aspect):mode==='cutter'?max(49,62/aspect):max(5,9/aspect))/zoom;
  camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
  const center=mode==='machine'?V(-12,-19,0):mode==='cutter'?
   cutter.getWorldPosition(V()).multiplyScalar(.5):V(0,0,0);
  camera.position.copy(center).addScaledVector(V(sin(angle)*cos(elevation),sin(elevation),cos(angle)*cos(elevation)),800);
  camera.up.set(0,1,0);camera.lookAt(center);camera.updateMatrixWorld();scene.updateMatrixWorld(true);
  clear(drawGroup);clear(onGear);
- if(mode==='flank'){
+ if(sweep.visible){
+  updateSweep();
+ }else if(mode==='flank'){
   const project=([u,v])=>V(...develop(u,v));
   if($('family').checked)stroke(drawGroup,lines.flat().map(project),0xc0eaf8,.38);
   if($('nominal').checked)stroke(drawGroup,contour(fields.milled,phiNow).map(project),0xffb351);
@@ -386,6 +397,16 @@ function draw(){
  }
  renderer.render(scene,camera);labels();
 }
+let previousView;
+$('envelope').onchange=()=>{
+ if($('envelope').checked){
+  previousView={mode,angle,elevation,zoom};setView('envelope');
+ }else{
+  setView(previousView.mode);
+  ({angle,elevation,zoom}=previousView);
+ }
+};
+$('allBlades').onchange=()=>dirty=true;
 choose('modes',m=>setView(m));
 choose('part',m=>{member=m;settings()});
 choose('side',s=>{side=s;settings()});
