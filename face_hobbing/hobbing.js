@@ -69,17 +69,24 @@ function buildCutter(){
  lathe(cutter,[[r-9,-4.1],[r+2.2,-4.1],[r+2.2,-4.6],[r-9,-4.6]],0x207889);
  for(let j=0;j<12;j++)cyl(cutter,j?iron:brass,(r-14)*cos(j*tau/12),(r-14)*sin(j*tau/12),-4,1.1,.6,'z');
  batch(cutter);cutter.add(head);
- // blades: the modelled cutting edges on shanks, outside (mint) and inside (amber)
+ // stick blades (pygears.bevel.facehobbed.blade): solid per face group, the
+ // cutting edge drawn on it, outside blades (mint) and inside blades (amber)
+ const shade={rake:1,relief:.62,tip:.8,rear:.45,shank:.35};
  for(const f of ['concave','convex']){
-  const edge=part[f].blade.map(p=>V(...p)),col=f==='concave'?mint:brass;
+  const s=part[f].solid,edge=s.vertices.slice(0,s.edge).map(p=>V(...p)),col=new T.Color(f==='concave'?mint:brass);
+  const solids=Object.entries(s.faces).map(([name,tri])=>{
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(s.vertices.flat(),3));
+   g.setIndex(tri.flat());g.computeVertexNormals();
+   const c=name==='shank'?new T.Color(steel):col.clone().multiplyScalar(shade[name]);
+   return [g,mat(c,{flatShading:name!=='relief',metalness:.42,roughness:.42})];
+  });
   for(let k=0;k<nb;k++){
    const holder=group(head);holder.rotation.z=part.phase[f]+k*tau/nb;
    holder.userData={flank:f,k};
+   for(const [g,m] of solids)holder.add(new T.Mesh(g,m));
    const line=new T.Line(new T.BufferGeometry().setFromPoints(edge),new T.LineBasicMaterial({color:col}));
-   holder.add(line);
-   const p=edge[edge.length>>1],shank=box(holder,col,p.x,p.y,-4.2+(p.z+4.2)/2-1,1.6,2.4,abs(p.z+4.2)+2);
-   shank.material.transparent=true;shank.material.opacity=.55;
-   const tip=edge[3];mesh(holder,new T.SphereGeometry(.45,10,8),col,tip.x,tip.y,tip.z);
+   line.renderOrder=5;holder.add(line);
   }
  }
  // crown-gear blade paths (extended epicycloids), repeated every crown pitch
@@ -172,11 +179,16 @@ function toggleJoint(i){
  dirty=true;
 }
 function settings(){
+ const previousFlank=flank;
  part=geometry.members[member][groups];
  flank=side==='drive'?part.drive:(part.drive==='concave'?'convex':'concave');
+ if(mode==='blade'&&flank!==previousFlank)angle=-angle;
  model=part[flank];[rows,cols]=model.shape;cw=cols-model.first;
  const blade=flank==='concave'?'outside':'inside';
  $('info').textContent=flank[0].toUpperCase()+flank.slice(1)+' flank · cut by the '+blade+' blades · phase '+(part.phase[flank]*deg).toFixed(2)+'° in the group';
+ const gap=model.solid.clearance.opposite;
+ $('clearanceNote').hidden=gap>=0;
+ $('clearanceNote').textContent='Interference · The nominal '+blade+' blade crosses the opposite working flank by '+(-gap).toFixed(3)+' mm in the sampled sweep.';
  const [rc]=rollingRadii();
  const facts=[['Blade groups Nb',part.groups],['Crown teeth Nc',part.crown.toFixed(3)],['Work teeth Nw',part.teeth],
   ['Radial setting',part.radial.toFixed(3)+' mm'],['  face milling',part.milledRadial.toFixed(3)+' mm'],
@@ -304,7 +316,9 @@ function cycle(){
  // stored flanks are closed onto the milled tooth (rotation); the blade at its
  // phase cuts them kappa*phase - rotation (whole pitches) away, pass by pass
  onGear.matrix.makeRotationZ(part.kappa*part.phase[flank]-part.rotation[flank]-part.kappa*engaged.pass*tau/part.groups);
- $('stage').textContent=mode==='envelope'?'Crown orbit · '+(alpha*deg%360).toFixed(1)+'°':'Generating roll · all '+part.teeth+' slots in one roll';
+ $('stage').textContent=mode==='envelope'?'Crown orbit · '+(alpha*deg%360).toFixed(1)+'°':
+  mode==='blade'?(flank==='concave'?'Outside':'Inside')+' blade · '+flank+' flank':
+  'Generating roll · all '+part.teeth+' slots in one roll';
  $('time').value=round(time*1000);$('roll').textContent='φ '+(deg*phiNow).toFixed(2)+'°';
  const vals=[phiNow*deg,(thetaNow*deg)%360,(psiNow*deg)%360,roll*deg,index*deg%360];
  vals.forEach((x,i)=>$('j'+i).textContent=x.toFixed(2)+'°');
@@ -318,17 +332,19 @@ const overlay=document.createElement('canvas');$('overlay').append(overlay);
 function labels(){
  const c=overlay.getContext('2d'),d=min(devicePixelRatio,2);
  overlay.width=round(width*d);overlay.height=round(height*d);c.scale(d,d);
- if(!$('labels').checked||mode!=='machine')return;
- const anchors=[[part.cradle.point,cradle,'C  Cradle',[.16,.14]],[[0,0,0],cutter,'S  Cutter',[.42,.86]],[[0,0,0],gear,'A  Work',[.8,.2]]];
+ const blade=mode==='blade';
+ if(!blade&&(!$('labels').checked||mode!=='machine'))return;
+ const anchors=blade?inspection.userData[$('focusTip').checked?'detail':'full']:
+  [[part.cradle.point,display,'C  Cradle',[.16,.14]],[[0,0,0],cutter,'S  Cutter',[.42,.86]],[[0,0,0],gear,'A  Work',[.8,.2]]];
  anchors.forEach(([p,obj,text,pin],j)=>{
-  const point=j?V(...p).applyMatrix4(obj.matrixWorld):V(...p).applyMatrix4(display.matrixWorld);
+  const point=V(...p).applyMatrix4(obj.matrixWorld);
   point.project(camera);
   const x=(1+point.x)*width/2,y=(1-point.y)*height/2;
   if(x<0||x>width||y<0||y>height)return;
   const px=pin[0]*width,py=pin[1]*height,col=j===2?'#ffc470':'#5df2db';
   c.font='600 12px system-ui';c.textAlign='center';
   const w=c.measureText(text).width+18;
-  c.strokeStyle=col;c.lineWidth=j===selected?2:1;
+  c.strokeStyle=col;c.lineWidth=!blade&&j===selected?2:1;
   c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.stroke();
   c.fillStyle=col;c.beginPath();c.arc(x,y,3,0,tau);c.fill();
   c.fillStyle='#0a1525ed';c.beginPath();c.roundRect(px-w/2,py-12,w,24,6);c.fill();c.stroke();
@@ -345,14 +361,50 @@ function dot(parent,p,color,size){
  const pts=new T.Points(new T.BufferGeometry().setFromPoints([p]),new T.PointsMaterial({color,size,sizeAttenuation:false,depthTest:false,transparent:true}));
  pts.renderOrder=12;parent.add(pts);
 }
+// A clone shares the holder's buffers. Only buildCutter owns and disposes them.
+const inspection=group(scene);
+let inspected;
+function inspectBlade(){
+ const holder=head.children.find(h=>h.userData.flank===flank&&h.userData.k===0);
+ if(inspected===holder)return;
+ inspected=holder;inspection.clear();
+ const local=holder.clone();
+ local.rotation.set(0,0,0);
+ const box=new T.Box3().setFromObject(local);
+ inspection.add(local);
+ inspection.rotation.set(PI/2,0,PI,'ZXY');
+ const center=box.getCenter(V());
+ const s=model.solid,b=s.fields;
+ const tip=V(...s.vertices[s.edge-1]).lerp(V(...s.vertices[s.edge]),.5);
+ const outer=flank==='concave',left=outer?.18:.82,right=1-left;
+ function pins(detail){
+  const edge=s.vertices.slice(0,s.edge);
+  const z=detail?-.48:-2.3;
+  const closest=edge.reduce((a,b)=>abs(a[2]-z)<abs(b[2]-z)?a:b);
+  const i=edge.indexOf(closest);
+  const relief=V(...closest).lerp(V(...s.vertices[s.outline+i]),.55);
+  const rake=detail?tip.clone().add(V(0,0,-.8)):V(...s.vertices[2*s.outline]);
+  return [[tip.toArray(),inspection,'Tip land',[right,.13]],
+          [closest,inspection,'Cutting edge',[left,.69]],
+          [relief.toArray(),inspection,'Side relief',[left,.22]],
+          [rake.toArray(),inspection,'Rake face',[right,.68]]];
+ }
+ inspection.userData={half:.59*box.getSize(V()).length(),center,tip,full:pins(false),detail:pins(true)};
+ $('bladeStats').textContent='Corner R '+b.EDGERADIUS.toFixed(3)+' mm · Tip land '+s.tipLand.toFixed(3)+
+  ' mm · Side relief '+b.SIDERELIEF.toFixed(1)+'° · Tip relief '+b.TIPRELIEF.toFixed(1)+
+  '° · Mounting phase '+(part.phase[flank]*deg).toFixed(2)+'°';
+}
 function setView(m=mode){
  mode=m;angle=m==='machine'?.65:m==='cutter'?.62:0;elevation=m==='machine'?.29:m==='cutter'?.19:.49;zoom=1;
  const flower=m==='envelope';
  if(flower)elevation=0;
+ if(m==='blade'){angle=flank==='concave'?-.60:.60;elevation=.44}
+ $('tipOption').style.display=m==='blade'?'flex':'none';
+ $('bladeKey').hidden=m!=='blade';
  $('envelope').checked=flower;
  $('groupOption').style.display=flower?'flex':'none';
  $('sweepKey').hidden=!flower;
- for(const id of ['labels','paths','ghost'])$(id).parentNode.style.display=flower?'none':'flex';
+ for(const id of ['labels','paths','ghost'])$(id).parentNode.style.display=flower||m==='blade'?'none':'flex';
  for(const button of $('modes').children)button.classList.toggle('on',button.dataset.v===m);
  $('labels').disabled=m!=='machine';$('paths').disabled=m==='flank';$('ghost').disabled=m==='flank';dirty=true;
 }
@@ -361,14 +413,21 @@ function draw(){
  if(!renderer)return;
  width=$('scene').clientWidth;height=$('scene').clientHeight;renderer.setSize(width,height,false);
  sweep.visible=mode==='envelope';
- display.visible=!sweep.visible&&mode!=='flank';surface.visible=mode==='flank';
+ inspection.visible=mode==='blade';
+ display.visible=mode==='machine'||mode==='cutter';surface.visible=mode==='flank';
+ if(inspection.visible){
+  inspectBlade();
+  const focus=$('focusTip').checked?inspection.userData.tip:inspection.userData.center;
+  inspection.position.copy(focus).applyQuaternion(inspection.quaternion).negate();
+ }
  hardware.visible=drum.visible=mode==='machine';
  crown.visible=mode!=='flank'&&$('paths').checked;
  const ghost=$('ghost').checked;
  for(const m of gear.children)if(m.material){m.material.transparent=ghost;m.material.opacity=ghost?.3:1;m.material.depthWrite=!ghost}
  for(const [j,a] of assemblies.entries())a.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.set(j===selected?0x08766f:0)});
  const aspect=width/height;
- const half=(sweep.visible?(part.radial+part.radius+6)/min(1,aspect):
+ const half=(inspection.visible?($('focusTip').checked?1.5:inspection.userData.half)/min(1,aspect):
+  sweep.visible?(part.radial+part.radius+6)/min(1,aspect):
   mode==='machine'?max(144,184/aspect):mode==='cutter'?max(49,62/aspect):max(5,9/aspect))/zoom;
  camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
  const center=mode==='machine'?V(-12,-19,0):mode==='cutter'?
@@ -384,7 +443,7 @@ function draw(){
   if($('nominal').checked)stroke(drawGroup,contour(fields.milled,phiNow).map(project),0xffb351);
   stroke(drawGroup,cutLine.map(project),0xffffff);
   if(engaged.point)dot(drawGroup,project(engaged.point),0x5fffe3,9);
- }else{
+ }else if(display.visible){
   const project=p=>V(p[2],p[3],p[4]);
   stroke(onGear,cutLine.map(project),0xffffff);
   if(engaged.point)dot(onGear,project(engaged.point),0x5fffe3,mode==='machine'?6:9);
@@ -407,6 +466,7 @@ $('envelope').onchange=()=>{
  }
 };
 $('allBlades').onchange=()=>dirty=true;
+$('focusTip').onchange=()=>{zoom=1;dirty=true};
 choose('modes',m=>setView(m));
 choose('part',m=>{member=m;settings()});
 choose('side',s=>{side=s;settings()});

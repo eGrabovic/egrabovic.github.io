@@ -38,10 +38,13 @@ function buildSweep(lap){
  for(let k=0;k<part.groups;k++){
   const parent=k?otherGroups:sweep;
   const phase=part.phase[flank]+k*tau/part.groups;
-  const edge=model.blade.map(p=>V(...rz(p,phase)));
+  // The rake outline starts at the head face, reaches the corner,
+  // then spans the tip land. The clearance side does not generate.
+  const solid=model.solid;
+  const edge=solid.vertices.slice(0,solid.edge+1).reverse().map(p=>V(...rz(p,phase)));
   const ref=V(...rz([part.radius,0,z],phase));
   // Retain every sample around the corner and thin the nearly straight shank.
-  const profile=edge.filter((p,i)=>i<=7||i%4===0||i===edge.length-1);
+  const profile=edge.filter((p,i)=>i<2||p.z>=-solid.fields.EDGERADIUS||i%4===0||i===edge.length-1);
   const grid=poses.map(m=>profile.map(p=>p.clone().applyMatrix4(m).toArray()));
   const material=new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,
    opacity:k?.055:.24,depthWrite:false,depthTest:false});
