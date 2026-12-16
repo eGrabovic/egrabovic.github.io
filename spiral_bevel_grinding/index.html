@@ -5,10 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spiral bevel grinding · SpyGO</title>
 <link rel="stylesheet" href="style.css">
+<style>
+#layout{width:fit-content;max-width:100%;margin-bottom:13px}
+#layout button{font-size:14px;padding:8px 17px}
+#layout button.on{color:#67f2dc;background:#193d43;border-color:#2a696d}
+#conversion{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px 30px;padding:16px 21px}
+#conversion output{font:13px/1.65 monospace}
+#conversion p{margin:4px 0}
+#spinrow{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+@media(max-width:680px){#layout button{font-size:12px;padding:7px 8px}#conversion{grid-template-columns:1fr;padding:12px}}
+</style>
 </head>
 <body>
 <header><div class="brand"><a href="../index.html" aria-label="All gear animations"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 2 28 9.5V23L15 30 2 23V9.5ZM2 9.5 15 17l13-7.5M15 17v13M8.5 6 22 13.5v6.2L15 24l-7-4.3v-6.2L21.5 6"/></svg>SpyGO</a><h1>Spiral bevel grinding</h1></div>
 <div class="tabs" id="part"><button data-v="pinion" class="on">Pinion · 24T</button><button data-v="gear">Gear · 27T</button></div></header>
+<div id="layout" class="tabs" aria-label="Machine layout"><button data-v="cradle" class="on" aria-pressed="true">Cradle style kinematic model</button><button data-v="cnc" aria-pressed="false">5 axis machine</button></div>
 <main>
 <section>
 <div class="card">
@@ -36,15 +47,20 @@
 <div id="knobs"></div>
 <p id="fit"></p></div>
 <div class="block"><div class="row"><h2>Machine joints</h2><small>Live position</small></div>
-<div id="joints"></div><p id="jointHint">Select an axis to highlight its moving assembly.</p></div>
+<div id="joints"></div><div class="row" id="spinrow"><small>Free wheel spin</small><output id="spinReadout"></output></div><p id="jointHint">Select an axis to highlight its moving assembly.</p></div>
 </aside>
 </main>
-<footer><div><h2>Follow the motion</h2><p>The X slide carries the B swivel and A work spindle. The Y carriage carries the Z ram and C wheel spindle. During generation, the controls coordinate the two chains to reproduce a virtual cradle roll. The wheel retracts, the work indexes one tooth and the ram returns. Spin and cycle times are illustrative.</p></div>
+<div id="conversion" class="card">
+<div><h2>9 cradle settings → tool pose</h2><p>The joint chain locates the cup centre and its unit axis in the workpiece frame. Pause and switch tabs to compare the same instant.</p>
+<output id="relative"></output></div>
+<div><h2>Tool pose → 5 positioning axes</h2><p>A and B align the wheel axis. The three slides match the centre. The cup is rotationally symmetric, so its spin is independent of this conversion.</p><output id="converted"></output></div>
+</div>
+<footer><div><h2>Follow the motion</h2><p id="motionText">The cradle rolls the eccentric cup around its centre as the work spindle turns. The sliding base withdraws the work for indexing. The radial, swivel and tilt settings locate the wheel on the drum. Free cup spin is separate from the nine settings.</p></div>
 <div><h2>Read the flank</h2><p>White marks the working contact line. Amber marks its unmodified position. Thin lines sample equal roll increments. The chart can magnify the roll difference. Flank view exaggerates surface depth and keeps line positions at true roll. Error is predicted removal minus target.</p></div></footer>
 <details><summary>Model, machine settings and limits</summary>
 <p>SpyGO’s 24/27 spiral bevel example has 90° intersecting shafts, a 45° mean pinion spiral, a 15 mm gear face and a 60 mm outer gear pitch diameter. The working edge of the face-milling generator is treated as the dressed section of an axisymmetric cup wheel. Each flank is studied as a separate pass. The work mesh and wheel show nominal geometry.</p>
-<p>The six-axis layout is a schematic with an open frame for visibility. The slides and spindles reproduce the relative generating pose up to free spin of the cup. Dimensions of supporting hardware, the indexing sequence and clearances are illustrative. This is a geometric study, unsuitable for programming a machine or checking collisions.</p>
-<p>Profile runs from the fillet transition to the tip. Face runs from toe to heel. Each relief occupies the outer quarter of that span. Signed twist is the product of normalized face and profile coordinates. A regularized least-squares fit combines fourth-degree wheel dressing, sixth-degree Z feed and cubic B swivel corrections. The working grid shows the first-order response of the tangency and normal-ray equations. Negative removal requires stock. Larger corrections and edge contacts need a nonlinear check.</p>
-<p>See <a href="https://www.sciencedirect.com/science/article/abs/pii/S0094114X17309953" id="paper">multi-axis spiral bevel machine kinematics</a> and the <a href="THREE-LICENSE.txt">Three.js license</a>.</p></details>
-<script src="three.min.js"></script><script src="scene.js"></script><script src="geometry.js"></script><script src="grinding.js"></script>
+<p>The nine-joint model splits SpyGO’s signed cradle transform at the machine frame. From the bed to the work the order is sliding base, vertical offset, root angle, head setting and work rotation. The wheel chain is cradle roll, radial slide, swivel and tilt. The equivalent CNC view preserves relative pose up to free cup spin. On this pair the tilt is zero, so swivel sets the tilt plane without changing the spindle direction. The two driven rotations are synchronized by the roll law. Internal gearing is omitted. Dimensions of supporting hardware, the indexing sequence and clearances are illustrative. This is a geometric study, unsuitable for programming a machine or checking collisions.</p>
+<p>Profile runs from the fillet transition to the tip. Face runs from toe to heel. Each relief occupies the outer quarter of that span. Signed twist is the product of normalized face and profile coordinates. A regularized least-squares fit combines fourth-degree wheel dressing, sixth-degree Z feed and cubic B swivel corrections. In cradle mode the equivalent corrections act through the sliding base, head setting and root angle. A conventional machine with fixed settings may require additional control to realize these corrections. The working grid shows the first-order response of the tangency and normal-ray equations. Negative removal requires stock. Larger corrections and edge contacts need a nonlinear check.</p>
+<p>See <a href="https://ntrs.nasa.gov/citations/19870014536">the mechanical cradle generator</a>, <a href="https://www.sciencedirect.com/science/article/abs/pii/S0094114X17309953" id="paper">multi-axis spiral bevel machine kinematics</a> and the <a href="THREE-LICENSE.txt">Three.js license</a>.</p></details>
+<script src="three.min.js"></script><script src="scene.js"></script><script src="geometry.js"></script><script src="cradle.js"></script><script src="grinding.js"></script>
 </body></html>

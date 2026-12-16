@@ -2,6 +2,8 @@
 const machine=group(scene),base=group(machine),X=group(machine),B=group(X),A=group(B),
  Y=group(machine),Z=group(Y),C=group(Z),blank=group(A),cup=group(C),surface=group(scene);
 const assemblies=[X,Y,Z,A,B,C];
+const cradle=buildCradle();
+let classic=true;
 const hardware=[];
 function buildMachine(){
  // Slab, levelling feet, moving table, rails and the X ball screw.
@@ -118,7 +120,7 @@ function workpiece(){
 
 const sliders=['Profile crown','Tip relief','Root relief','Lead crown','Toe relief','Heel relief','Twist'];
 const example=[3,2,1,4,2,2,1];
-const axes=['Work slide','Vertical carriage','Wheel infeed','Work spindle','Swivel table','Wheel spindle'];
+const axes=['Work slide','Vertical carriage','Wheel infeed','Work spindle','Swivel table'];
 const names='XYZABC',descriptions=[
  'X moves the work table horizontally on the bed rails.',
  'Y lifts the spindle carriage along the column.',
@@ -140,25 +142,42 @@ function choose(id,fn){
  };
 }
 function setView(m=mode){
- mode=m;angle=m==='machine'?.18:m==='wheel'?.06:0;
+ mode=m;angle=m==='machine'?(classic?.72:.18):m==='wheel'?.06:0;
  elevation=m==='machine'?.32:m==='wheel'?(member==='pinion'?-1.15:1.15):.49;zoom=m==='wheel'?1.1:1;
  $('labels').disabled=m!=='machine';$('ghost').disabled=m==='flank';
  dirty=true;
 }
 function toggleJoint(i){
  selected=selected===i?-1:i;
- for(let j=0;j<6;j++){
+ for(let j=0;j<(classic?9:5);j++){
   $('joint'+j).classList.toggle('on',selected===j);
-  hardware[j+1].material.emissive.set(j===selected?0x08766f:0);
+  if(!classic)hardware[j+1].material.emissive.set(j===selected?0x08766f:0);
  }
- $('jointHint').textContent=descriptions[selected]||'Select an axis to highlight its moving assembly.';
+ $('jointHint').textContent=(classic?cradle.tips:descriptions)[selected]||'Select a joint to highlight the assembly and its axis.';
  dirty=true;
 }
-for(let j=0;j<6;j++){
- const b=document.createElement('button');b.className='joint';b.id='joint'+j;
- b.innerHTML='<b>'+names[j]+'</b><span>'+axes[j]+'</span><output id="j'+j+'"></output>';
- $('joints').append(b);b.onclick=()=>toggleJoint(j);
+function setMachine(type='cradle'){
+ classic=type==='cradle';
+ for(const b of $('layout').children)b.setAttribute('aria-pressed',String(b.dataset.v===type));
+ (classic?cradle.work:A).add(blank);
+ (classic?cradle.wheel:C).add(cup);
+ $('motionText').textContent=classic?
+  'The drum rolls the eccentric wheel head as the work spindle turns. The sliding base withdraws the work for indexing. Free wheel spin is separate from the nine settings. Select a joint to see its axis.':
+  'X carries the B swivel and A work spindle. Y carries the Z ram and wheel spindle. The five positioning axes reproduce the cradle motion. The wheel retracts for indexing.';
+ $('joints').replaceChildren();
+ const titles=classic?cradle.titles:axes,codes=classic?cradle.codes:names;
+ titles.forEach((title,j)=>{
+  const b=document.createElement('button');b.className='joint';b.id='joint'+j;
+  b.innerHTML='<b>'+codes[j]+'</b><span>'+title+'</span><output id="j'+j+'"></output>';
+  if(classic){
+   b.firstChild.style.background=j<4?'#164244':'#463529';
+   b.firstChild.style.color=j<4?'#62e8dd':'#ffbd66';
+  }
+  $('joints').append(b);b.onclick=()=>toggleJoint(j);
+ });
+ toggleJoint(-1);setView();recompute();
 }
+choose('layout',setMachine);
 sliders.forEach((s,j)=>{
  if(j===0||j===3||j===6){
   const h=document.createElement('h3');h.textContent=j===0?'Profile · form to tip':j===3?'Lead · toe to heel':'Flank twist';$('knobs').append(h);
@@ -231,7 +250,7 @@ function recompute(){
  const removal=apply(model.removal),error=removal.map((x,i)=>x-target[i]);
  fields={removal,target,error};
  $('rms').textContent='RMS error '+Math.sqrt(vecDot(error,error)/error.length).toFixed(2)+' µm';
- $('fit').textContent='Peak roll shift '+(max(...delta.map(abs))*deg).toFixed(3)+'° · fitted wheel dressing and Z/B corrections.';
+ $('fit').textContent='Peak roll shift '+(max(...delta.map(abs))*deg).toFixed(3)+'° · dressing and '+(classic?'Xb / Xp / γ':'Z / B')+' corrections.';
  clear(surface);
  const raw=model.xyz.flatMap(row=>row.slice(model.first));
  points=raw.map((p,i)=>p.map((x,j)=>x+model.normals[i][j]*removal[i]/1000));
@@ -281,21 +300,45 @@ function chart(phi,cut){
   path(a,'#0b172a',4);path(a,'white',2.25);
  }
 }
+// For the rotationally symmetric cup, preserve three centre coordinates
+// and two coordinates of the spindle direction. The nearby A branch
+// avoids unwinding the table when the work passes +/- 180 degrees.
+function fiveAxis(){
+ const G=cradle.work.matrixWorld.clone().invert().multiply(cradle.wheel.matrixWorld);
+ const t=V().setFromMatrixPosition(G),n=V(1,0,0).transformDirection(G);
+ let a=Math.atan2(n.y,-n.x);
+ a+=tau*round((cradle.work.rotation.z-a)/tau);
+ const b=PI-Math.asin(clamp(n.z,-1,1));
+ const p=t.clone().applyAxisAngle(V(0,0,1),a).applyAxisAngle(V(0,1,0),b);
+ const pose=[-p.z,p.y,p.x,a,b];
+ const fmt=(v,j)=>v.toFixed(j);
+ $('relative').innerHTML='Centre ('+t.toArray().map(x=>fmt(x,3)).join(', ')+') mm<br>Axis ('+
+   n.toArray().map(x=>fmt(x,5)).join(', ')+')';
+ $('converted').innerHTML=pose.slice(0,3).map((v,i)=>names[i]+' '+fmt(v,3)).join(' · ')+
+   ' mm<br>A '+fmt(a*deg,3)+'° · B '+fmt(b*deg,3)+'°';
+ return pose;
+}
 function cycle(){
  const progress=clamp(time/.72),back=clamp((time-.79)/.14),smooth=t=>t*t*(3-2*t);
- const f=progress-smooth(back),idx=min(119,Math.floor(f*120));
- const pose=model.joints[idx].map((x,j)=>mix(x,model.joints[idx+1][j],120*f-idx));
+ const f=progress-smooth(back);
  const q=2*f-1;
- pose[2]+=poly(coeff.slice(4,11),q)*.001-21*smooth(clamp(min((time-.72)/.07,(1-time)/.07)));
- pose[3]+=(slot+smooth(back))*tau/part.teeth;
- pose[4]+=poly(coeff.slice(11),q)/30000;pose.push(spin);
+ const infeed=poly(coeff.slice(4,11),q)*.001-21*smooth(clamp(min((time-.72)/.07,(1-time)/.07)));
+ const index=(slot+smooth(back))*tau/part.teeth;
+ const swing=poly(coeff.slice(11),q)/30000;
+ const phi=mix(...model.range,f),cut=time<=.72;
+ const chain=cradle.pose(model.settings,phi,infeed,swing,index,spin);
+ const pose=fiveAxis();
+ $('spinReadout').textContent=(spin*deg).toFixed(1)+'°';
  X.position.z=pose[0];Y.position.y=pose[1];Z.position.x=pose[2];
  A.rotation.z=pose[3];B.rotation.y=pose[4];C.rotation.x=spin;
- const phi=mix(...model.range,f),cut=time<=.72;
  const state=cut?'Generating':time<.79?'Retract':time<.93?'Index':'Approach';
  $('stage').textContent=state+' · Slot '+(slot+1)+' / '+part.teeth;
  $('time').value=round(time*1000);$('roll').textContent='φ '+(deg*phi).toFixed(1)+'°';
- pose.forEach((x,i)=>$('j'+i).textContent=i<3?x.toFixed(3)+' mm':(x*deg).toFixed(3)+'°');
+ const readings=classic?chain:pose;
+ readings.forEach((x,i)=>{
+  const linear=classic?[1,4,5,7].includes(i):i<3;
+  $('j'+i).textContent=linear?x.toFixed(3)+' mm':(x*deg).toFixed(3)+'°';
+ });
  hot=cut?contour(corrected,phi):[];nominal=cut?contour(model.phi,phi):[];
  chart(phi,cut);
 }
@@ -305,19 +348,21 @@ function labels(){
  const c=overlay.getContext('2d'),d=min(devicePixelRatio,2);
  overlay.width=round(width*d);overlay.height=round(height*d);c.scale(d,d);
  if(!$('labels').checked||mode!=='machine')return;
- const offsets=[[3,-79,24],[-68,24,32],[-42,20,0],[0,13,46],[18,-63,0],[-13,0,20]];
- const pins=[[.42,.84],[.14,.16],[.33,.12],[.75,.19],[.77,.76],[.24,.64]];
- for(let j=0;j<6;j++){
+ const offsets=classic?cradle.anchors:[[3,-79,24],[-68,24,32],[-42,20,0],[0,13,46],[18,-63,0],[-13,0,20]];
+ const pins=classic?cradle.pins:[[.42,.84],[.14,.16],[.33,.12],[.75,.19],[.77,.76],[.24,.64]];
+ for(let j=0;j<(classic?9:5);j++){
   const point=V(...offsets[j]);
-  const a=assemblies[j];
-  if(j===3||j===5)point.add(a.position).applyMatrix4(a.parent.matrixWorld);else a.localToWorld(point);
+  const a=(classic?cradle.links:assemblies)[j];
+  if(classic?j===8:j===3||j===5)point.add(a.position).applyMatrix4(a.parent.matrixWorld);else a.localToWorld(point);
   point.project(camera);
   const x=(1+point.x)*width/2,y=(1-point.y)*height/2;
   if(x<0||x>width||y<0||y>height)continue;
   const px=pins[j][0]*width,py=pins[j][1]*height;
-  const text=names[j]+(width>550?'  '+['Slide','Lift','Infeed','Work','Swivel','Cup'][j]:'');
+  const codes=classic?cradle.codes:names;
+  const title=classic?['Cradle','Radial','Swivel','Tilt','Base','Offset','Root','Head','Work']:['Slide','Lift','Infeed','Work','Swivel','Cup'];
+  const text=codes[j]+(width>590?'  '+title[j]:'');
   c.font='600 12px system-ui';c.textAlign='center';
-  const w=c.measureText(text).width+18,col=j<3?'#5df2db':'#ffc470';
+  const w=c.measureText(text).width+18,col=j<(classic?4:3)?'#5df2db':'#ffc470';
   c.strokeStyle=col;c.lineWidth=j===selected?2:1;
   c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.stroke();
   c.fillStyle=col;c.beginPath();c.arc(x,y,3,0,tau);c.fill();
@@ -330,7 +375,9 @@ function draw(){
  if(!renderer)return;
  width=$('scene').clientWidth;height=$('scene').clientHeight;
  renderer.setSize(width,height,false);
- machine.visible=mode!=='flank';surface.visible=mode==='flank';
+ machine.visible=!classic&&mode!=='flank';surface.visible=mode==='flank';
+ cradle.root.visible=classic&&mode!=='flank';
+ if(classic)cradle.show(mode,$('ghost').checked,selected);
  hardware.forEach((g,j)=>g.visible=mode==='machine'||j===4||j===6);
  const ghost=$('ghost').checked;
  for(const item of [cup.children[0],hardware[6]]){
@@ -339,11 +386,22 @@ function draw(){
  const aspect=width/height;
  const half=(mode==='machine'?max(162,211/aspect):mode==='wheel'?max(51,76/aspect):max(5,9/aspect))/zoom;
  camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
- const center=mode==='machine'?V(-10,-22,-22):mode==='wheel'?V(0,Y.position.y*.5,-4):V(0,0,0);
+ const center=mode==='machine'?V(-10,-22,-22):mode==='wheel'?(classic?
+  cradle.work.getWorldPosition(V()).lerp(cradle.wheel.getWorldPosition(V()),.5):V(0,Y.position.y*.5,-4)):V(0,0,0);
  camera.position.copy(center).addScaledVector(V(sin(angle)*cos(elevation),sin(elevation),cos(angle)*cos(elevation)),800);
  camera.lookAt(center);camera.updateMatrixWorld();machine.updateMatrixWorld(true);
  clear(drawGroup);
- const workTransform=B.matrixWorld.clone().multiply(new T.Matrix4().makeRotationZ(A.rotation.z-slot*tau/part.teeth));
+ const workTransform=(classic?cradle.work:A).matrixWorld.clone().multiply(new T.Matrix4().makeRotationZ(-slot*tau/part.teeth));
+ if(classic&&selected>=0&&mode==='machine'){
+  // Draw only the selected axis, leaving the mechanism visible.
+  const link=cradle.links[selected],a=V(...cradle.anchors[selected]);
+  const dir=V(...[[1,0,0],[0,0,1],[1,0,0],[0,0,1],[1,0,0],[0,1,0],[0,1,0],[0,0,1],[0,0,1]][selected]);
+  if(![1,4,5,7].includes(selected))a.copy(dir.clone().multiplyScalar(a.dot(dir)));
+  const pts=[];
+  const toWorld=v=>link.localToWorld(v);
+  for(let n=-60;n<60;n+=8)pts.push(toWorld(a.clone().addScaledVector(dir,n)),toWorld(a.clone().addScaledVector(dir,n+5)));
+  stroke(drawGroup,pts,0xffffff);
+ }
  const project=([u,v,x,y,z])=>mode==='flank'?V(...develop(u,v)):V(x,y,z).applyMatrix4(workTransform);
  if(mode==='flank'||mode==='wheel'){
   if($('family').checked)stroke(drawGroup,lines.flat().map(project),0xc0eaf8,.38);
@@ -392,4 +450,4 @@ function frame(now){
  if(playing||dirty){draw();dirty=false}
  requestAnimationFrame(frame);
 }
-settings();setView();requestAnimationFrame(frame);
+settings();setMachine();requestAnimationFrame(frame);
