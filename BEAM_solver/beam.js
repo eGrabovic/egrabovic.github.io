@@ -107,6 +107,50 @@ const Beam = (() => {
     return out;
   }
   const stations=(p,L)=>[0,...roots(derivative(p),L),L];
-  return {solve,section,stations,value};
+  // Aste collineari ripassate a partire dallo stesso nodo. Due aste su
+  // semirette opposte, o che si incrociano senza nodo, restano distinte.
+  function mergeRetraced({nodes,bars}) {
+    const pieces=[],attached=nodes.map(()=>[]),joints=new Set();
+    function sameData(u,v){
+      return u.qx===v.qx && u.qy===v.qy &&
+        ['shape','E','b','h'].every(key=>u.sec?.[key]===v.sec?.[key]);
+    }
+    function add(edge){
+      pieces.push(edge);
+      attached[edge.a].push(edge);
+      attached[edge.b].push(edge);
+    }
+    function detach(edge){
+      pieces.splice(pieces.indexOf(edge),1);
+      for(const i of [edge.a,edge.b])attached[i].splice(attached[i].indexOf(edge),1);
+    }
+    function insert(edge){
+      for(const i of [edge.a,edge.b]){
+        const j=edge.a===i?edge.b:edge.a;
+        const x=nodes[j].x-nodes[i].x,y=nodes[j].y-nodes[i].y;
+        for(const other of attached[i]){
+          const k=other.a===i?other.b:other.a;
+          const u=nodes[k].x-nodes[i].x,v=nodes[k].y-nodes[i].y;
+          if(x*u+y*v<=0||Math.abs(x*v-y*u)>1e-8*Math.min(Math.hypot(x,y),Math.hypot(u,v)))continue;
+          if(!sameData(edge,other))return false;
+          if(j===k)return true;
+          // Conserva il verso della prima asta sulla parte comune.
+          if(x*x+y*y>u*u+v*v){
+            joints.add(k);
+            return insert({...edge,a:edge.a===i?k:j,b:edge.b===i?k:j});
+          }
+          joints.add(j);
+          detach(other);
+          const copy=()=>other.sec?{...other.sec}:null;
+          return insert({...other,b:j,sec:copy()})&&insert({...other,a:j,sec:copy()});
+        }
+      }
+      add(edge);
+      return true;
+    }
+    for(const edge of bars)if(!insert(edge))return null;
+    return joints.size||pieces.length<bars.length?{bars:pieces,joints:[...joints]}:null;
+  }
+  return {solve,section,stations,value,mergeRetraced};
 })();
 if(typeof module!=='undefined') module.exports=Beam;

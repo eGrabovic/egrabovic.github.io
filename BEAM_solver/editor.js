@@ -25,9 +25,20 @@ const barName=e=>'N'+(e.a+1)+' → N'+(e.b+1);
 const field=(key,label,value,min='')=>'<label>'+label+'<input type="number" step="any" required '+(min!==''?'min="'+min+'"':'')+' data-key="'+key+'" value="'+value+'"></label>';
 const fields=(...list)=>'<div class="fields">'+list.join('')+'</div>';
 function snapshot(){return JSON.stringify(model)}
+let mergeNotice='';
 function record(old=snapshot()){
+  mergeNotice='';
   historyStack.push(old);
   if(historyStack.length>60) historyStack.shift();
+}
+function resolveRetraces(data){
+  const merged=Beam.mergeRetraced(data);
+  if(!merged)return false;
+  record(JSON.stringify(data));
+  data.bars=merged.bars;
+  const names=merged.joints.map(i=>'N'+(i+1)).join(', ');
+  mergeNotice='Tratti ripassati uniti automaticamente in '+names+'. Usa Annulla per ripristinare lo schema precedente.';
+  return true;
 }
 function selectItem(id){
   pick=id;
@@ -71,6 +82,7 @@ function refresh(keepFields=false){
   model.nodes.forEach((_,i)=>items['n'+i]='Nodo '+(i+1));
   model.bars.forEach((e,i)=>items['b'+i]=barName(e));
   $('pick').innerHTML=options(items,pick);
+  if(mergeNotice)msg.textContent+=' · '+mergeNotice;
   checkJoints(msg);
   if(!keepFields)inspector();
   draw();charts();probe();reactions();
@@ -180,7 +192,11 @@ function inspector(){
       f.value=obj[key];return alert('Esiste già un nodo in questa posizione.');
     }
     record();obj[key]=value;
-    if(key==='x'||key==='y')fit();
+    if(key==='x'||key==='y'){
+      if(resolveRetraces(model))result=null;
+      active=Math.min(active,model.bars.length-1);
+      fit();
+    }
     if(key==='b'||key==='h')$('dimensions').textContent=dimensions(obj);
     refresh(f.tagName==='INPUT');
   };
@@ -325,6 +341,7 @@ function append(p){
     if(a<0)a=model.nodes.push(node(start.x,start.y))-1;
     if(b<0)b=model.nodes.push(node(p.x,p.y))-1;
     model.bars.push({a,b,qx:0,qy:0,sec:null});
+    resolveRetraces(model);
     selectItem('b'+(model.bars.length-1));refresh();
   }
   start=p;draw();
@@ -357,7 +374,12 @@ scene.onpointermove=ev=>{
   }else if(start)draw(p);
 };
 scene.onpointerup=scene.onpointercancel=()=>{
-  if(drag?.id&&snapshot()!==drag.old){record(drag.old);$('undo').disabled=false}
+  if(drag?.id&&snapshot()!==drag.old){
+    record(drag.old);
+    resolveRetraces(model);
+    active=Math.min(active,model.bars.length-1);
+    refresh();
+  }
   drag=null;
 };
 scene.onpointerleave=()=>{$('coords').textContent=''};
@@ -586,7 +608,7 @@ $('example').onchange=ev=>{
   if(!ev.target.value)return;
   record();reset(examples[ev.target.value]());ev.target.value='';
 };
-$('undo').onclick=()=>{if(historyStack.length)reset(JSON.parse(historyStack.pop()))};
+$('undo').onclick=()=>{mergeNotice='';if(historyStack.length)reset(JSON.parse(historyStack.pop()))};
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape')setMode('select');
   if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&ev.target.tagName!=='INPUT'){ev.preventDefault();$('undo').click()}
@@ -602,7 +624,7 @@ $('file').onchange=async ev=>{
   try{
     if(file.size>2e6)throw Error();
     const data=verify(JSON.parse(await file.text()));
-    record();reset(data);
+    record();resolveRetraces(data);reset(data);
   }catch{alert('File non valido. Usa uno schema JSON salvato da questo editor.')}
   ev.target.value='';
 };

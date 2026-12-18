@@ -51,6 +51,7 @@
 </main>
 <details class="panel">
 <summary>Guida, convenzioni e limiti del modello</summary>
+<p>Quando disegni o apri un file, i tratti ripassati sulla stessa linea a partire da un estremo comune vengono uniti se proprietà e carichi distribuiti coincidono. La parte comune si considera una sola volta. Per ripristinare il modello precedente premi <b>Annulla</b>. I semplici incroci tra aste restano separati.</p>
 <p>Le frecce viola indicano le componenti non nulle delle reazioni vincolari nelle direzioni globali X e Y. Le frecce curve indicano i momenti di reazione. Le quote mostrano il modulo, la tabella riporta i valori con segno. Le lunghezze delle frecce sono simboliche.</p>
 <p>Con <b>Trave</b> scegli due punti per ogni tratto. Gli estremi si agganciano ai nodi. Usa Esc per interrompere la sequenza. Per un carico concentrato o un cambio di sezione all’interno di un tratto, selezionalo e dividilo alla distanza desiderata. Le intersezioni senza nodo sono scollegate. I nodi condivisi sono rigidi, anche in corrispondenza di un appoggio esterno a cerniera.</p>
 <p>Con <b>Seleziona</b> puoi spostare i nodi sulla griglia o precisarne le coordinate nei campi. Assi globali X verso destra, Y verso l’alto, momenti e rotazioni positivi antiorari. I carichi distribuiti sono uniformi per metro di trave, in direzioni globali. Il peso proprio va inserito come carico.</p>
@@ -58,6 +59,6 @@
 <p>Analisi statica elastica lineare di travi snelle di Eulero–Bernoulli, a piccole deformazioni, senza deformabilità a taglio, instabilità o verifiche normative. Per i tratti privi di proprietà si assume E = 210 GPa e sezione 100 × 200 mm. Nei sistemi iperstatici questo influenza anche reazioni e sollecitazioni. Uso didattico, verificare i risultati prima di qualsiasi impiego progettuale.</p>
 </details>
 <footer>SpyGO · Calcolo locale nel browser</footer>
-<script src="beam.js"></script>
-<script src="editor.js"></script>
+<script src="beam.js?v=2"></script>
+<script src="editor.js?v=2"></script>
 </body></html>
