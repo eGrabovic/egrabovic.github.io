@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 744 400">
+<defs>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#324960"/></pattern>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#ffbf76"/></marker>
+</defs>
+<rect width="744" height="400" fill="#0b1521"/><rect width="744" height="400" fill="url(#grid)"/>
+<g fill="none" stroke="#89bcff" stroke-width="3">
+<path d="M100 135l-17 28h34ZM644 135l-17 28h34ZM624 177h40"/>
+<circle cx="634" cy="170" r="5"/><circle cx="654" cy="170" r="5"/>
+</g>
+<path d="M100 134H644" stroke="#5ae7d2" stroke-width="8"/>
+<g stroke="#ffbf76" stroke-width="3">
+<path d="M100 70H644"/>
+<path d="M100 70V122" marker-end="url(#arrow)"/>
+<path d="M168 70V122" marker-end="url(#arrow)"/>
+<path d="M236 70V122" marker-end="url(#arrow)"/>
+<path d="M304 70V122" marker-end="url(#arrow)"/>
+<path d="M372 70V122" marker-end="url(#arrow)"/>
+<path d="M440 70V122" marker-end="url(#arrow)"/>
+<path d="M508 70V122" marker-end="url(#arrow)"/>
+<path d="M576 70V122" marker-end="url(#arrow)"/>
+<path d="M644 70V122" marker-end="url(#arrow)"/>
+</g>
+<g fill="#111c29" stroke="#eff6ff" stroke-width="3"><circle cx="100" cy="134" r="8"/><circle cx="644" cy="134" r="8"/></g>
+<path d="M100 330Q372 98 644 330Z" stroke="#5ae7d2" stroke-width="4" fill="#5ae7d2" fill-opacity=".12"/>
+<path d="M372 214V330" stroke="#5ae7d2" stroke-width="2" stroke-dasharray="6 6"/>
+<circle cx="372" cy="214" r="6" fill="#5ae7d2"/>
+<g text-anchor="middle" font-family="monospace" font-size="24">
+<text x="372" y="49" fill="#ffbf76">8 kN/m</text><text x="372" y="192" fill="#5ae7d2">36 kN·m</text>
+<text x="372" y="367" fill="#adc0d3">6 m</text>
+</g></svg>

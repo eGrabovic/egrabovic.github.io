@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travi e telai · SpyGO</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 2 28 9.5V23L15 30 2 23V9.5ZM2 9.5 15 17l13-7.5M15 17v13M8.5 6 22 13.5v6.2L15 24l-7-4.3v-6.2L21.5 6"/></svg>SpyGO</div>
+  <span>Calcolatori / Statica</span>
+  <button id="save">Salva JSON</button><button id="open">Apri</button><input id="file" type="file" accept=".json" hidden>
+</header>
+<div class="row heading">
+  <h1>Travi e telai <em>2D</em></h1>
+  <select id="example" aria-label="Carica un esempio"><option value="">Esempi</option><option value="simple">Trave appoggiata</option><option value="end">Mensola</option><option value="frame">Portale</option><option value="continuous">Trave continua</option></select>
+  <button id="new">+ Nuovo</button>
+</div>
+<main>
+<section class="panel editor">
+  <div class="row tools">
+    <button id="select">↖ Seleziona</button><button id="draw">╱ Trave</button><button id="pan">✥ Sposta vista</button>
+    <button id="undo" title="Annulla (Ctrl Z)">↶ Annulla</button>
+    <label>Passo <select id="step"><option value=".1">0,1 m</option><option value=".25">0,25 m</option><option selected value=".5">0,5 m</option><option value="1">1 m</option></select></label>
+  </div>
+  <div class="stage">
+    <svg id="scene" role="img" aria-label="Schema statico interattivo"></svg>
+    <div class="zoom"><button id="minus" aria-label="Riduci">−</button><button id="fit">Adatta</button><button id="plus" aria-label="Ingrandisci">+</button></div>
+    <output id="coords"></output>
+  </div>
+  <div class="row foot"><span id="hint"></span>
+    <select id="overlay" aria-label="Diagramma sul disegno"><option value="">Carichi</option><option value="N">N · Sforzo normale</option><option value="T">T · Taglio</option><option value="M">M · Momento</option></select>
+    <label class="reactionKey"><input id="showReactions" type="checkbox" checked> Reazioni</label>
+    <label><input id="def" type="checkbox"> Deformata <span id="factor"></span></label></div>
+</section>
+<aside class="panel"><div class="row"><strong>Proprietà</strong><select id="pick" aria-label="Oggetto da modificare"></select></div><div id="inspector"></div></aside>
+<div id="status" role="status"></div>
+<section class="panel results">
+  <div class="row"><h2>Diagrammi</h2><select id="group" aria-label="Diagrammi"><option value="forces">Sollecitazioni</option><option value="stress">Tensioni</option><option value="movement">Spostamenti e rotazioni</option></select></div>
+  <div id="chartTools"><label>Mostra <select id="which" aria-label="Grandezza"><option value="all">Tutti</option></select></label>
+    <label>Ampiezza <input id="gain" type="range" min="20" max="150" value="100" step="5"></label></div>
+  <div id="charts"></div>
+  <p id="legend"></p>
+</section>
+<section class="panel readout">
+  <div class="row"><h2>Sezione di lettura</h2><select id="part" aria-label="Tratto di lettura"></select></div>
+  <div id="probe"></div>
+  <h3>Reazioni vincolari</h3><div id="reactions"></div>
+</section>
+</main>
+<details class="panel">
+<summary>Guida, convenzioni e limiti del modello</summary>
+<p>Le frecce viola indicano le componenti non nulle delle reazioni vincolari nelle direzioni globali X e Y. Le frecce curve indicano i momenti di reazione. Le quote mostrano il modulo, la tabella riporta i valori con segno. Le lunghezze delle frecce sono simboliche.</p>
+<p>Con <b>Trave</b> scegli due punti per ogni tratto. Gli estremi si agganciano ai nodi. Usa Esc per interrompere la sequenza. Per un carico concentrato o un cambio di sezione all’interno di un tratto, selezionalo e dividilo alla distanza desiderata. Le intersezioni senza nodo sono scollegate. I nodi condivisi sono rigidi, anche in corrispondenza di un appoggio esterno a cerniera.</p>
+<p>Con <b>Seleziona</b> puoi spostare i nodi sulla griglia o precisarne le coordinate nei campi. Assi globali X verso destra, Y verso l’alto, momenti e rotazioni positivi antiorari. I carichi distribuiti sono uniformi per metro di trave, in direzioni globali. Il peso proprio va inserito come carico.</p>
+<p>Ogni tratto ha origine nel primo nodo indicato e asse locale y ruotato di 90° in senso antiorario. N positivo a trazione, T = dM/dx, M positivo se tende la fibra −y. Le tensioni normali sulle fibre estreme sono N/A ∓ M/W. Il taglio massimo in valore assoluto è 1,5 |T|/A per il rettangolo e 4 |T|/(3A) per il cerchio pieno. Il grafico di τ mantiene il segno di T. Gli spostamenti sono globali.</p>
+<p>Analisi statica elastica lineare di travi snelle di Eulero–Bernoulli, a piccole deformazioni, senza deformabilità a taglio, instabilità o verifiche normative. Per i tratti privi di proprietà si assume E = 210 GPa e sezione 100 × 200 mm. Nei sistemi iperstatici questo influenza anche reazioni e sollecitazioni. Uso didattico, verificare i risultati prima di qualsiasi impiego progettuale.</p>
+</details>
+<footer>SpyGO · Calcolo locale nel browser</footer>
+<script src="beam.js"></script>
+<script src="editor.js"></script>
+</body></html>

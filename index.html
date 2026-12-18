@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gear machining · SpyGO</title>
-<meta name="description" content="Interactive models of gear grinding, shaping, hobbing and power skiving. Explore machine kinematics and generating contact on the tooth flank.">
+<title>Engineering tools · SpyGO</title>
+<meta name="description" content="Gear machining simulations and interactive engineering calculators for beams and plane frames.">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--teal:#5ae7d2;--line:#25374a;--sub:#adc0d3}
@@ -39,10 +39,10 @@ footer{padding:22px 0 36px;margin-top:35px;border-top:1px solid var(--line);colo
 </style></head>
 <body>
 <header><div class="brand"><svg width="32" height="34" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 2 28 9.5V23L15 30 2 23V9.5ZM2 9.5 15 17l13-7.5M15 17v13M8.5 6 22 13.5v6.2L15 24l-7-4.3v-6.2L21.5 6"/></svg>SpyGO</div><small id="count" aria-live="polite">Interactive models</small></header>
-<h1>Gear machining</h1>
-<p class="intro">Follow a cutting edge from the machine to the tooth flank. Rotate the model, scrub through a pass and see how the generating contact moves.</p>
-<nav aria-label="Filter by process">
-<button aria-pressed="true">All</button><button>Grinding</button><button>Shaping</button><button>Hobbing</button><button>Skiving</button>
+<h1>Engineering tools</h1>
+<p class="intro">Explore gear machining processes or draw a structure and calculate its response to loads.</p>
+<nav aria-label="Filter by category">
+<button aria-pressed="true">All</button><button>Calculators</button><button>Grinding</button><button>Shaping</button><button>Hobbing</button><button>Skiving</button>
 </nav>
 <main>
 <a data-process="Grinding" href="spiral_bevel_grinding/index.html">
@@ -75,8 +75,13 @@ footer{padding:22px 0 36px;margin-top:35px;border-top:1px solid var(--line);colo
 <div class="caption"><div class="meta">Skiving <span>Spur</span></div>
 <div class="title"><h2>Power skiving</h2><span class="arrow">↗</span></div>
 <p>Vary the crossing angle to explore sliding speed and the path of a pinion cutter.</p></div></a>
+<a data-process="Calculators" href="BEAM_solver/index.html" lang="it">
+<img src="BEAM_solver/preview.svg" alt="Trave appoggiata e diagramma parabolico del momento flettente">
+<div class="caption"><div class="meta">Calcolatori <span>Statica 2D</span></div>
+<div class="title"><h2>Travi e telai</h2><span class="arrow">↗</span></div>
+<p>Disegna lo schema, assegna carichi e vincoli e leggi i diagrammi di sollecitazione, le tensioni e la deformata.</p></div></a>
 </main>
-<footer><span>SpyGO · Interactive kinematics</span><small>Geometric simulations for study</small></footer>
+<footer><span>SpyGO · Engineering tools</span><small>Interactive models for study</small></footer>
 <script>
 const main=document.querySelector('main'),filters=document.querySelectorAll('nav button');
 function filter(active){
@@ -88,7 +93,7 @@ function filter(active){
   if(!link.hidden)n++;
  }
  for(const button of filters)button.setAttribute('aria-pressed',String(button===active));
- document.getElementById('count').textContent=n+(n===1?' animation':' animations');
+ document.getElementById('count').textContent=n+(n===1?' tool':' tools');
 }
 for(const button of filters)button.onclick=()=>filter(button);
 filter(filters[0]);
